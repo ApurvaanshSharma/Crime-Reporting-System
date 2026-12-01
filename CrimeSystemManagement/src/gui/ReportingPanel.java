@@ -146,9 +146,16 @@ public class ReportingPanel extends JPanel {
             return;
         }
 
+        if (title.length() > 200 || description.length() > 5000) {
+            JOptionPane.showMessageDialog(this,
+                    "Title must be at most 200 characters and description at most 5000.",
+                    "Submission Error",
+                    JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
         // Create and add the report
-        CrimeReport report = new CrimeReport(title, description, date, user);
-        parent.getCrimeSystem().addReport(report);
+        CrimeReport report = parent.getCrimeSystem().createReport(title, description, date, user);
 
         // Create and start a thread to save the report asynchronously
         new ReportSaver(report, parent.getCrimeSystem()).start();
@@ -171,7 +178,7 @@ public class ReportingPanel extends JPanel {
                 JOptionPane.YES_NO_OPTION);
 
         if (option == JOptionPane.YES_OPTION) {
-            parent.navigateTo(MainFrame.LOGIN_PANEL);
+            parent.logout();
         }
     }
 }

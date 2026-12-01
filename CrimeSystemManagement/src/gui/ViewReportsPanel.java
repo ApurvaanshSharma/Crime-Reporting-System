@@ -2,15 +2,10 @@ package gui;
 
 import model.CrimeReport;
 import model.Person;
-import system.CrimeSystem;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.io.BufferedReader;
-import java.io.FileReader;
-import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 public class ViewReportsPanel extends JPanel {
@@ -118,89 +113,36 @@ public class ViewReportsPanel extends JPanel {
     }
 
     private void loadReports() {
-        // Clear the existing data
         tableModel.setRowCount(0);
         reportDetailsArea.setText("");
 
-        try {
-            // Get current user
-            Person currentUser = parent.getLoggedInUser();
-            boolean isPolice = currentUser.getRole().equals("Police");
-            String currentUserName = currentUser.getName();
+        // Access control is enforced by CrimeSystem (by unique username, not display name).
+        Person currentUser = parent.getLoggedInUser();
+        List<CrimeReport> reports = parent.getCrimeSystem().getReportsVisibleTo(currentUser);
 
-            // Read reports from file
-            List<String[]> reports = new ArrayList<>();
+        for (CrimeReport report : reports) {
+            tableModel.addRow(new Object[]{
+                    report.getId(), report.getTitle(), report.getDate(), report.getReporter().toString()});
+        }
 
-            try (BufferedReader br = new BufferedReader(new FileReader("reports.txt"))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    String[] parts = line.split(";");
-                    if (parts.length >= 6) {
-                        // Only add reports that the user is allowed to see
-                        String reporterName = parts[4];
-
-                        // Police can see all reports, citizens can only see their own
-                        if (isPolice || reporterName.equals(currentUserName)) {
-                            reports.add(parts);
-                        }
-                    }
-                }
+        if (reports.isEmpty()) {
+            if ("Police".equals(currentUser.getRole())) {
+                reportDetailsArea.setText("No reports available in the system.");
+            } else {
+                reportDetailsArea.setText("You haven't submitted any reports yet.");
             }
-
-            // Add reports to the table
-            for (String[] report : reports) {
-                String id = report[0];
-                String title = report[1];
-                String date = report[3];
-                String reporter = report[4] + " (" + report[5] + ")";
-
-                tableModel.addRow(new Object[]{id, title, date, reporter});
-            }
-
-            if (reports.isEmpty()) {
-                if (isPolice) {
-                    reportDetailsArea.setText("No reports available in the system.");
-                } else {
-                    reportDetailsArea.setText("You haven't submitted any reports yet.");
-                }
-            }
-
-        } catch (IOException e) {
-            reportDetailsArea.setText("Error loading reports: " + e.getMessage());
         }
     }
 
     private void displaySelectedReport() {
         int selectedRow = reportsTable.getSelectedRow();
-        if (selectedRow >= 0) {
-            try {
-                String reportId = tableModel.getValueAt(selectedRow, 0).toString();
-
-                // Find the complete report from the file
-                try (BufferedReader br = new BufferedReader(new FileReader("reports.txt"))) {
-                    String line;
-                    while ((line = br.readLine()) != null) {
-                        String[] parts = line.split(";");
-                        if (parts.length >= 6 && parts[0].equals(reportId)) {
-                            // Format the report details
-                            StringBuilder sb = new StringBuilder();
-                            sb.append("ID: ").append(parts[0]).append("\n");
-                            sb.append("Title: ").append(parts[1]).append("\n");
-                            sb.append("Description: ").append(parts[2]).append("\n");
-                            sb.append("Date: ").append(parts[3]).append("\n");
-                            sb.append("Reporter: ").append(parts[4]).append(" (").append(parts[5]).append(")\n");
-
-                            reportDetailsArea.setText(sb.toString());
-                            break;
-                        }
-                    }
-                }
-            } catch (IOException e) {
-                reportDetailsArea.setText("Error reading report details: " + e.getMessage());
-            }
-        } else {
+        if (selectedRow < 0) {
             reportDetailsArea.setText("");
+            return;
         }
+        int reportId = (Integer) tableModel.getValueAt(selectedRow, 0);
+        CrimeReport report = parent.getCrimeSystem().findVisibleReport(reportId, parent.getLoggedInUser());
+        reportDetailsArea.setText(report != null ? report.toString() : "Report not available.");
     }
 
     private void logout() {
@@ -210,7 +152,7 @@ public class ViewReportsPanel extends JPanel {
                 JOptionPane.YES_NO_OPTION);
 
         if (option == JOptionPane.YES_OPTION) {
-            parent.navigateTo(MainFrame.LOGIN_PANEL);
+            parent.logout();
         }
     }
 }

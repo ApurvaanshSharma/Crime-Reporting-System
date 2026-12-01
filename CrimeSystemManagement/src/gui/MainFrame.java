@@ -73,6 +73,20 @@ public class MainFrame extends JFrame {
         navigateTo(REPORTING_PANEL);
     }
 
+    /** Ends the session: forgets the user and discards the per-user panels. */
+    public void logout() {
+        if (reportingPanel != null) {
+            cardPanel.remove(reportingPanel);
+            reportingPanel = null;
+        }
+        if (viewReportsPanel != null) {
+            cardPanel.remove(viewReportsPanel);
+            viewReportsPanel = null;
+        }
+        loggedInUser = null;
+        navigateTo(LOGIN_PANEL);
+    }
+
     public Person getLoggedInUser() {
         return loggedInUser;
     }
