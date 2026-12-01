@@ -2,6 +2,7 @@ package gui;
 
 import dao.Userdao;
 import model.Person;
+import Util.PasswordHasher;
 
 import javax.swing.*;
 import java.awt.*;
@@ -82,10 +83,11 @@ public class LoginPanel extends JPanel {
     }
 
     private void handleLogin() {
-        String username = usernameField.getText();
-        String password = new String(passwordField.getPassword());
+        String username = usernameField.getText().trim();
+        char[] password = passwordField.getPassword();
 
-        if (username.isEmpty() || password.isEmpty()) {
+        if (username.isEmpty() || password.length == 0) {
+            PasswordHasher.wipe(password);
             JOptionPane.showMessageDialog(this,
                     "Username and password cannot be empty.",
                     "Login Error",
@@ -95,6 +97,7 @@ public class LoginPanel extends JPanel {
 
         try {
             Person user = Userdao.login(username, password);
+            passwordField.setText("");
             if (user != null) {
                 JOptionPane.showMessageDialog(this,
                         "Login successful! Welcome, " + user.getName(),
@@ -108,10 +111,14 @@ public class LoginPanel extends JPanel {
                         JOptionPane.ERROR_MESSAGE);
             }
         } catch (SQLException ex) {
+            // Details go to the console log, not to the user.
+            System.err.println("Login failed with a database error: " + ex.getMessage());
             JOptionPane.showMessageDialog(this,
-                    "Database error: " + ex.getMessage(),
+                    "Could not reach the database. Please try again later.",
                     "Login Error",
                     JOptionPane.ERROR_MESSAGE);
+        } finally {
+            PasswordHasher.wipe(password);
         }
     }
 }

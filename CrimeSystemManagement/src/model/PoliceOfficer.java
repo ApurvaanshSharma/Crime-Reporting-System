@@ -1,8 +1,8 @@
 package model;
 
 public class PoliceOfficer extends Person {
-    public PoliceOfficer(String name) {
-        super(name);
+    public PoliceOfficer(String username, String name) {
+        super(username, name);
     }
 
     @Override

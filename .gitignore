@@ -1,0 +1,19 @@
+# Build output
+out/
+*.class
+*.jar
+
+# Runtime data (crime reports are user data, never commit them)
+reports.txt
+
+# IDE
+.idea/
+*.iws
+
+# Local environment / secrets
+.env
+*.env
+
+# OS
+.DS_Store
+Thumbs.db

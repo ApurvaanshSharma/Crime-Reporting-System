@@ -1,17 +1,19 @@
 package gui;
 
 import dao.Userdao;
+import Util.PasswordHasher;
 
 import javax.swing.*;
 import java.awt.*;
 
 public class RegisterPanel extends JPanel {
+    private static final int MIN_PASSWORD_LENGTH = 8;
+
     private MainFrame parent;
 
     private JTextField nameField;
     private JTextField usernameField;
     private JPasswordField passwordField;
-    private JComboBox<String> roleComboBox;
 
     public RegisterPanel(MainFrame parent) {
         this.parent = parent;
@@ -71,19 +73,13 @@ public class RegisterPanel extends JPanel {
         gbc.anchor = GridBagConstraints.WEST;
         formPanel.add(passwordField, gbc);
 
-        // Role
-        JLabel roleLabel = new JLabel("Role:");
-        gbc.gridx = 0;
-        gbc.gridy = 4;
-        gbc.anchor = GridBagConstraints.EAST;
-        formPanel.add(roleLabel, gbc);
-
-        String[] roles = {"Citizen", "Police"};
-        roleComboBox = new JComboBox<>(roles);
+        // No role selector: every self-registered account is a Citizen.
+        // Police accounts are promoted by a database administrator (see README).
+        JLabel roleNote = new JLabel("New accounts are registered as Citizen.");
         gbc.gridx = 1;
         gbc.gridy = 4;
         gbc.anchor = GridBagConstraints.WEST;
-        formPanel.add(roleComboBox, gbc);
+        formPanel.add(roleNote, gbc);
 
         // Buttons panel
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
@@ -107,20 +103,28 @@ public class RegisterPanel extends JPanel {
     }
 
     private void handleRegistration() {
-        String name = nameField.getText();
-        String username = usernameField.getText();
-        String password = new String(passwordField.getPassword());
-        String role = (String) roleComboBox.getSelectedItem();
+        String name = nameField.getText().trim();
+        String username = usernameField.getText().trim();
+        char[] password = passwordField.getPassword();
 
-        if (name.isEmpty() || username.isEmpty() || password.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                    "All fields are required.",
-                    "Registration Error",
-                    JOptionPane.ERROR_MESSAGE);
+        String error = null;
+        if (name.isEmpty() || username.isEmpty() || password.length == 0) {
+            error = "All fields are required.";
+        } else if (name.length() > 100) {
+            error = "Full name must be at most 100 characters.";
+        } else if (!username.matches("[A-Za-z0-9_.-]{3,50}")) {
+            error = "Username must be 3-50 characters: letters, digits, '_', '.', '-'.";
+        } else if (password.length < MIN_PASSWORD_LENGTH) {
+            error = "Password must be at least " + MIN_PASSWORD_LENGTH + " characters.";
+        }
+        if (error != null) {
+            PasswordHasher.wipe(password);
+            JOptionPane.showMessageDialog(this, error, "Registration Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        boolean success = Userdao.registerUser(name, username, password, role);
+        boolean success = Userdao.registerUser(name, username, password);
+        PasswordHasher.wipe(password);
         if (success) {
             JOptionPane.showMessageDialog(this,
                     "Registration successful! You can now log in.",
@@ -131,7 +135,6 @@ public class RegisterPanel extends JPanel {
             nameField.setText("");
             usernameField.setText("");
             passwordField.setText("");
-            roleComboBox.setSelectedIndex(0);
 
             // Go back to login
             parent.navigateTo(MainFrame.LOGIN_PANEL);

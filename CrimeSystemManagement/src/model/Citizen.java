@@ -1,8 +1,8 @@
 package model;
 
 public class Citizen extends Person {
-    public Citizen(String name) {
-        super(name);
+    public Citizen(String username, String name) {
+        super(username, name);
     }
 
     @Override
